@@ -2,48 +2,19 @@
 
 A standalone receiver application for the **Wii U GamePad (WUP-010)**, built with [WUP Homebrew Firmware](https://github.com/ravensclawx/wup-homebrew).
 
-> **Development status: 0.2.2 — TCP port and disconnect handling correction.** The app can take over the Homebrew Menu's Wi-Fi connection, accept a Switch IPv4 address on the GamePad touchscreen, connect to Switch Frame Tap over TCP port **9899**, and parse the stream's SWV1 packet headers and HELLO metadata. Video playback, audio playback, and input forwarding are not implemented yet.
+> **Development status: 0.3.0 (not yet tested on hardware).** Connects to Switch Frame Tap over TCP port **9950**, plays the game audio and forwards the GamePad controls. It does **not** show video.
 
-**Switch setup:** In the Switch Frame Tap manager app (or its overlay), set **Connection** to **Network**, then restart the Switch. The connection mode is selected at boot. The Wii U GamePad and Switch must be on the same local network. The Switch Frame Tap sysmodule's `switch-stream` TCP transport listens on port **9899** by default (or the custom port configured in its `mode.txt`).
+**Switch setup** (manager app or overlay): set **Connection** to **Network** and restart the Switch; enable **Game audio** and **Controls from the viewer**. To save Wi-Fi bandwidth, set **Max resolution** to 720p and lower the quality. Close any PC viewer: the Switch takes one connection at a time.
 
-## Project goal
+**Controls:** the TV button is the Switch's HOME. Hold **+** and **-** for one second to disconnect. **HOME** leaves the app.
 
-Frame Tap U WUP is intended to let the Wii U GamePad act as a self-contained receiver for a Nintendo Switch stream over a local network.
+## Protocol
 
-```text
-Nintendo Switch
-  └─ Switch Frame Tap sysmodule
-       └─ TCP / local Wi-Fi or LAN (port 9899)
-            └─ Wii U GamePad (WUP-010)
-                 └─ Frame Tap U WUP
-```
+32-byte little-endian "SFTR" version 2 headers (flags: 2 video, 8 audio, 16 status, 128 controller accepted), audio as 48 kHz 16-bit stereo PCM, and 32-byte "SFTI" controller messages sent back. The `switch-stream/` folder of Switch Frame Tap (port 9899, "SWV1") is an old prototype and is not what the current sysmodule uses.
 
-Unlike the original Frame Tap U project for Wii U homebrew, this edition runs directly on the GamePad using WUP Homebrew Firmware. A Wii U console running Aroma is not part of the receiver runtime.
+## Why there is no video
 
-## Implemented in 0.2.2
-
-- Uses the Wi-Fi connection handed off by the Homebrew Menu.
-- Provides a touchscreen numeric keypad for entering the Switch IPv4 address.
-- Connects to Switch Frame Tap's TCP server on port **9899**.
-- Parses the 20-byte SWV1 packet header.
-- Reads the HELLO metadata (resolution, frame rate, audio sample rate and channels).
-- Handles readable TCP data before processing a peer hangup, and allows reconnecting.
-- Uses the sender's documented SWV1 protocol and default TCP port 9899.
-
-## Still to implement
-
-- Convert the incoming H.264 Annex-B video into the GamePad decoder's required input format and display it.
-- Queue incoming 48 kHz stereo PCM audio through the GamePad speakers.
-- Add stream diagnostics and connection controls.
-- Investigate and implement controller forwarding separately.
-
-**Input limitation:** the current Switch Frame Tap protocol documents video and audio packets, but no controller-input packet. GamePad controls therefore cannot be forwarded to the Switch without extending the Switch sysmodule and its protocol.
-
-## Video-decoder compatibility
-
-Switch Frame Tap sends H.264 Annex-B access units. The WUP SDK's GamePad hardware decoder expects a GamePad-specific raw CABAC slice representation rather than a normal Annex-B stream. The receiver must parse and adapt the bitstream before calling the WUP video API. Passing the Switch packets directly to the decoder would be incorrect.
-
-The GamePad has a constrained application memory budget and an 854×480 display. Buffering, packet parsing and conversion must be designed for that target. No frame rate, latency, or playback performance is promised until end-to-end testing is complete.
+The Switch sends 720p or 1080p H.264. The GamePad's decoder only takes 854x480 pictures encoded in a special way (no slice headers, fixed slice QP, no planar prediction; see `libwupstream/x264-drh-mode.patch` in the SDK). Changing the container is not enough: the video has to be re-encoded, which the GamePad cannot do. Showing it needs a computer in between that connects to the Switch and sends the picture to the GamePad with libwupstream.
 
 ## Build
 
