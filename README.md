@@ -2,9 +2,9 @@
 
 A standalone receiver application for the **Wii U GamePad (WUP-010)**, built with [WUP Homebrew Firmware](https://github.com/ravensclawx/wup-homebrew).
 
-> **Development status: 0.2.1 — TCP port correction and connection milestone.** The app can take over the Homebrew Menu's Wi-Fi connection, accept a Switch IPv4 address on the GamePad touchscreen, connect to Switch Frame Tap over TCP port **9950**, and parse the stream's SWV1 packet headers and HELLO metadata. Video playback, audio playback, and input forwarding are not implemented yet.
+> **Development status: 0.2.2 — TCP port and disconnect handling correction.** The app can take over the Homebrew Menu's Wi-Fi connection, accept a Switch IPv4 address on the GamePad touchscreen, connect to Switch Frame Tap over TCP port **9899**, and parse the stream's SWV1 packet headers and HELLO metadata. Video playback, audio playback, and input forwarding are not implemented yet.
 
-**Switch setup:** In the Switch Frame Tap manager app (or its overlay), set **Connection** to **Network**, then restart the Switch. The connection mode is selected at boot. The Wii U GamePad and Switch must be on the same local network. The Switch sysmodule listens on TCP port **9950** in network mode.
+**Switch setup:** In the Switch Frame Tap manager app (or its overlay), set **Connection** to **Network**, then restart the Switch. The connection mode is selected at boot. The Wii U GamePad and Switch must be on the same local network. The Switch Frame Tap sysmodule's `switch-stream` TCP transport listens on port **9899** by default (or the custom port configured in its `mode.txt`).
 
 ## Project goal
 
@@ -13,21 +13,22 @@ Frame Tap U WUP is intended to let the Wii U GamePad act as a self-contained rec
 ```text
 Nintendo Switch
   └─ Switch Frame Tap sysmodule
-       └─ TCP / local Wi-Fi or LAN (port 9950)
+       └─ TCP / local Wi-Fi or LAN (port 9899)
             └─ Wii U GamePad (WUP-010)
                  └─ Frame Tap U WUP
 ```
 
 Unlike the original Frame Tap U project for Wii U homebrew, this edition runs directly on the GamePad using WUP Homebrew Firmware. A Wii U console running Aroma is not part of the receiver runtime.
 
-## Implemented in 0.2.1
+## Implemented in 0.2.2
 
 - Uses the Wi-Fi connection handed off by the Homebrew Menu.
 - Provides a touchscreen numeric keypad for entering the Switch IPv4 address.
-- Connects to Switch Frame Tap's TCP server on port **9950**.
+- Connects to Switch Frame Tap's TCP server on port **9899**.
 - Parses the 20-byte SWV1 packet header.
 - Reads the HELLO metadata (resolution, frame rate, audio sample rate and channels).
-- Detects stream disconnection and allows reconnecting.
+- Handles readable TCP data before processing a peer hangup, and allows reconnecting.
+- Uses the sender's documented SWV1 protocol and default TCP port 9899.
 
 ## Still to implement
 
