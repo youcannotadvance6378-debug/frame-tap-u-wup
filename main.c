@@ -39,7 +39,7 @@ typedef uint32_t u32;
 #define KEY_H 54
 #define KEY_GAP 14
 #define KEY_X 215
-#define KEY_Y 172
+#define KEY_Y 160
 
 static int net_ok;
 static int stream_fd = -1;
