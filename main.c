@@ -2,7 +2,7 @@
  * Frame Tap U WUP
  * Standalone Switch Frame Tap receiver for the WUP-010 GamePad.
  *
- * Milestone 0.2.0:
+ * Milestone 0.2.2:
  * - manual Switch IPv4 entry on the GamePad touchscreen;
  * - TCP connection to Switch Frame Tap on port 9950;
  * - parsing of the SWV1 packet header and stream HELLO metadata.
@@ -27,7 +27,7 @@ typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
 
-#define SWITCH_PORT 9950
+#define SWITCH_PORT 9899
 #define SW_MAGIC 0x31565753u /* "SWV1" */
 #define SW_HEADER_SIZE 20
 #define SW_HELLO 1
@@ -186,7 +186,7 @@ static int connect_switch(void) {
         if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &socket_error, &error_len) < 0 ||
             socket_error != 0) {
             close(fd);
-            set_status("Switch refused the connection on TCP port 9950.");
+            set_status("Switch refused the connection on TCP port 9899.");
             return -1;
         }
     }
@@ -267,7 +267,7 @@ static int poll_stream(void) {
     int ready = poll(&pfd, 1, 10);
     if (ready < 0) return -1;
     if (!ready) return 0;
-    if (pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) return -1;
+    if (pfd.revents & (POLLERR | POLLNVAL)) return -1;
 
     u8 buffer[4096];
     for (;;) {
@@ -275,11 +275,13 @@ static int poll_stream(void) {
         if (n == 0) return -1;
         if (n < 0) {
             if (errno == EWOULDBLOCK || errno == EAGAIN) break;
+            if (errno == EINTR) continue;
             return -1;
         }
         if (consume_stream_bytes(&stream_state, buffer, (unsigned)n) < 0)
             return -1;
     }
+    if (pfd.revents & POLLHUP) return -1;
     return 0;
 }
 
