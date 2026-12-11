@@ -1,0 +1,7 @@
+build/
+*.wup
+*.elf
+*.o
+*.map
+__pycache__/
+*.pyc
