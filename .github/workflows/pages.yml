@@ -1,9 +1,11 @@
-name: Publish WUP app catalog
+name: Build and publish Frame Tap U WUP catalog
 
 on:
   push:
     branches: [main]
     paths:
+      - "app.cfg"
+      - "*.c"
       - "catalog/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -24,8 +26,35 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out Frame Tap U WUP
         uses: actions/checkout@v4
+
+      - name: Check out WUP Homebrew SDK
+        uses: actions/checkout@v4
+        with:
+          repository: ravensclawx/wup-homebrew
+          path: wup-homebrew
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm git meson ninja-build
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pillow meson ninja
+
+      - name: Build WUP package and catalog
+        working-directory: wup-homebrew/menu
+        run: |
+          python3 tools/mkrepo.py --out "$GITHUB_WORKSPACE/build/catalog" "$GITHUB_WORKSPACE"
+          rm -rf "$GITHUB_WORKSPACE/catalog/zips" "$GITHUB_WORKSPACE/catalog/packages"
+          mkdir -p "$GITHUB_WORKSPACE/catalog"
+          cp -a "$GITHUB_WORKSPACE/build/catalog/." "$GITHUB_WORKSPACE/catalog/"
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
