@@ -2,7 +2,7 @@
 
 A standalone receiver application for the **Wii U GamePad (WUP-010)**, built with [WUP Homebrew Firmware](https://github.com/ravensclawx/wup-homebrew).
 
-> **Development status: 0.3.0 (not yet tested on hardware).** Connects to Switch Frame Tap over TCP port **9950**, plays the game audio and forwards the GamePad controls. It does **not** show video.
+> **Development status: 0.3.1.** Connects to Switch Frame Tap over TCP port **9950**, plays the game audio and forwards the GamePad controls. The app itself does **not** show video; for video there is an optional, experimental [PC bridge](puente/LEEME.md).
 
 **Switch setup** (manager app or overlay): set **Connection** to **Network** and restart the Switch; enable **Game audio** and **Controls from the viewer**. To save Wi-Fi bandwidth, set **Max resolution** to 720p and lower the quality. Close any PC viewer: the Switch takes one connection at a time.
 

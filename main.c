@@ -3,7 +3,7 @@
  * Standalone Switch Frame Tap receiver for the WUP-010 GamePad.
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Milestone 0.3.0:
+ * Milestone 0.3.1:
  * - TCP port 9950 and the "SFTR" v2 protocol (what Switch Frame Tap really sends);
  * - game audio on the GamePad speakers / headphones;
  * - GamePad buttons and sticks forwarded to the Switch ("SFTI").
@@ -37,6 +37,7 @@ typedef uint32_t u32;
 #define SFT_MAX_PAYLOAD  (16u * 1024 * 1024)   /* more than this: out of sync */
 
 #define AUDIO_MAX_QUEUED 7200              /* 150 ms at 48 kHz */
+#define AUDIO_CUSHION    2400              /* 50 ms of silence ahead after running dry */
 #define SILENCE_MS       6000              /* the Switch sends at least one header a second */
 #define INPUT_HOLD_MS    3000
 #define PAD_REPEAT_MS    100               /* the Switch lets go after 500 ms of silence */
@@ -287,8 +288,16 @@ static void play_audio(stream_state_t *s, const u8 *data, unsigned length) {
         s->carry_have = have % 4;
         memcpy(s->carry, (u8 *)samples + have - s->carry_have, s->carry_have);
         /* too far behind: drop, so the sound does not lag more and more */
-        if (audio_ok && have >= 4 && wup_audio_queued() < AUDIO_MAX_QUEUED)
-            wup_audio_queue(samples, (int)(have / 4));
+        if (audio_ok && have >= 4) {
+            int queued = wup_audio_queued();
+            /* ran dry (a late packet): leave a margin, or every late one clicks */
+            if (!queued) {
+                static const int16_t silence[AUDIO_CUSHION * 2];
+                wup_audio_queue(silence, AUDIO_CUSHION);
+            }
+            if (queued < AUDIO_MAX_QUEUED)
+                wup_audio_queue(samples, (int)(have / 4));
+        }
     }
 }
 
@@ -437,6 +446,12 @@ static void disconnect(const char *why) {
     set_status(why);
 }
 
+static u32 screen_state(void) {
+    return (stream_state.width << 16) ^ (stream_state.height << 3) ^
+           (stream_state.video_packets ? 4u : 0u) ^
+           (stream_state.audio_packets ? 2u : 0u) ^ (input_accepted() ? 1u : 0u);
+}
+
 static void draw_connected(void) {
     wup_screen();
     gfx_vgrad24(0, 0, GFX_W, GFX_H, C24(9, 45, 65), C24(4, 12, 24));
@@ -479,6 +494,7 @@ int main(void) {
 
     u32 last_draw = 0;
     u32 combo_since = 0;
+    u32 shown = 0;
     unsigned held = wup_buttons();
 
     for (;;) {
@@ -505,7 +521,8 @@ int main(void) {
             }
 
             if (stream_fd >= 0) {
-                if (now - last_draw >= 500) {
+                if (now - last_draw >= 500 && screen_state() != shown) {
+                    shown = screen_state();
                     draw_connected();
                     last_draw = now;
                 }
@@ -541,6 +558,7 @@ int main(void) {
                 } else if (hit(tx, ty, 575, 255, 170, 70)) {
                     if (connect_switch() == 0) {
                         draw_connected();
+                        shown = screen_state();
                         last_draw = now;
                     }
                 }
