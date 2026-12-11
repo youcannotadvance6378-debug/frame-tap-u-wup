@@ -56,3 +56,16 @@ The resulting `.wup` application package is distinct from the WUP Homebrew Firmw
 ## License
 
 No project license has been selected yet. Until a license is added, all rights are reserved by the copyright holder.
+
+
+## WUP App Store catalogue
+
+The repository includes a GitHub Pages deployment workflow for the WUP Homebrew App Store catalogue. The catalogue source is in `catalog/` and follows the `repo.json`, `zips/`, and `packages/` layout expected by the WUP Homebrew Menu.
+
+After the first successful Pages deployment, add this repository address in the GamePad App Store:
+
+```
+https://youcannotadvance6378-debug.github.io/frame-tap-u-wup/
+```
+
+**Current catalogue status:** empty. The application has not yet been successfully built into a `.wup` package, so there is no installable package in the catalogue yet. A package entry will be added only after a real build and ZIP archive are available.
