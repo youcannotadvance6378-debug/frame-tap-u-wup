@@ -4,7 +4,7 @@
  *
  * Milestone 0.2.0:
  * - manual Switch IPv4 entry on the GamePad touchscreen;
- * - TCP connection to Switch Frame Tap on port 9899;
+ * - TCP connection to Switch Frame Tap on port 9950;
  * - parsing of the SWV1 packet header and stream HELLO metadata.
  *
  * Video decoding, audio playback, and controller forwarding are not implemented yet.
@@ -27,7 +27,7 @@ typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
 
-#define SWITCH_PORT 9899
+#define SWITCH_PORT 9950
 #define SW_MAGIC 0x31565753u /* "SWV1" */
 #define SW_HEADER_SIZE 20
 #define SW_HELLO 1
@@ -186,7 +186,7 @@ static int connect_switch(void) {
         if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &socket_error, &error_len) < 0 ||
             socket_error != 0) {
             close(fd);
-            set_status("Switch refused the connection on TCP port 9899.");
+            set_status("Switch refused the connection on TCP port 9950.");
             return -1;
         }
     }
