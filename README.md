@@ -1,71 +1,72 @@
 # Frame Tap U WUP
 
-A standalone Nintendo Switch streaming receiver for the **Wii U GamePad (WUP-010)**, built with [WUP Homebrew Firmware](https://github.com/ravensclawx/wup-homebrew).
+A standalone receiver application for the **Wii U GamePad (WUP-010)**, built with [WUP Homebrew Firmware](https://github.com/ravensclawx/wup-homebrew).
 
-> **Development status:** Initial application scaffold. Network streaming, video/audio decoding, and controller forwarding are not implemented yet. This repository does not contain a tested or installable release.
+> **Development status: 0.2.0 — network discovery milestone.** The app now takes over the Homebrew Menu's Wi-Fi connection, advertises itself using the WUP Stream v3 discovery beacon, accepts compatible sender hello packets, and reports GamePad input and refresh timing. Video, audio, and Switch-specific sender integration are not implemented yet.
 
 ## Project goal
 
 Frame Tap U WUP is intended to let the Wii U GamePad act as a self-contained receiver for a Nintendo Switch stream over a local network.
 
-The planned data path is:
-
 ```text
 Nintendo Switch
-  └─ Switch Frame Tap sender
+  └─ Frame Tap U sender (to be adapted to the receiver protocol)
        └─ Local Wi-Fi / LAN
             └─ Wii U GamePad (WUP-010)
-                 └─ Frame Tap U WUP receiver
+                 └─ Frame Tap U WUP
 ```
 
-Unlike the original Frame Tap U project for Wii U homebrew, this edition is intended to run directly on the GamePad using WUP Homebrew Firmware. A Wii U console running Aroma is not intended to be part of the receiver runtime.
+Unlike the original Frame Tap U project for Wii U homebrew, this edition runs directly on the GamePad using WUP Homebrew Firmware. A Wii U console running Aroma is not part of the receiver runtime.
+
+## Implemented in 0.2.0
+
+- Takes over the Wi-Fi connection handed off by the Homebrew Menu.
+- Opens a UDP listener on port **50000**.
+- Broadcasts the WUP Stream v3 discovery beacon on UDP port **50001**.
+- Detects compatible WUP Stream v3 sender hello packets.
+- Sends the GamePad's 128-byte input report and screen-refresh timing to the connected sender.
+- Shows network readiness, local IP address, and sender connection state.
+- Detects a sender timeout and returns to discovery mode.
+
+## Still to implement
+
+- Adapt the Nintendo Switch sender to this receiver's discovery and transport protocol.
+- Receive and assemble video packets.
+- Feed the GamePad's hardware H.264 decoder with its required raw CABAC slice format.
+- Play 48 kHz stereo audio through the GamePad speakers.
+- Forward GamePad buttons, sticks, and touch input to the Switch sender.
+- Add stream controls and diagnostics.
+
+**Important compatibility note:** the current discovery layer follows WUP Stream protocol version 3 as documented in the WUP Homebrew SDK. This does not mean that the existing Switch Frame Tap sender is already compatible. The sender must be inspected and adapted before Switch streaming can work.
+
+## Hardware and memory notes
+
+The WUP SDK documents the GamePad's 854×480 display, a constrained application memory budget, Wi-Fi sockets, stereo audio output, input reports, and a hardware H.264 decoder. The decoder expects the GamePad-specific raw CABAC slice data, not an arbitrary H.264 byte stream. Video buffering and packet recovery must therefore be designed for the GamePad's limited memory and decoder queue.
+
+No frame rate, latency, or streaming performance is promised until end-to-end testing is complete.
+
+## Build
+
+This project uses the [WUP Homebrew SDK](https://github.com/ravensclawx/wup-homebrew) and its `wupbuild.py` tooling. The GitHub Actions workflow builds the WUP package and publishes the App Store catalogue.
 
 ## Related projects
 
 - [WUP Homebrew Firmware / SDK](https://github.com/ravensclawx/wup-homebrew)
-- [Switch Frame Tap](https://github.com/TomasUribe/switch-frame-tap)
+- [Switch Frame Tap sender](https://github.com/TomasUribe/switch-frame-tap)
 - [Original Frame Tap U for Wii U](https://github.com/youcannotadvance6378-debug/c--megia-)
 
-## Planned features
-
-- Receive the Nintendo Switch video stream over the local network.
-- Play received stereo audio through the GamePad.
-- Forward GamePad buttons and stick input to the Switch.
-- Provide connection status and basic stream diagnostics.
-
-These are project goals, not implemented features in the current scaffold.
-
-## Important technical constraints
-
-The WUP-010 GamePad is a constrained embedded target. The WUP SDK documentation describes a small application memory budget (approximately 1.8 MB available to an app) and a 854×480 display. Video transport, buffering, and decoding therefore need to be designed carefully.
-
-Hardware video-decoding support has not been established for this project. No particular codec, frame rate, latency, or performance level is promised.
-
-## Build
-
-This project uses the `libwup` SDK and its `wupbuild.py` build tooling. Set up the SDK and its documented build dependencies first, then build this application using the instructions provided by the SDK repository.
-
-The resulting `.wup` application package is distinct from the WUP Homebrew Firmware installation itself. Do not treat this initial source scaffold as a firmware image or a ready-to-install release.
-
-## Repository contents
-
-- `app.cfg` — WUP application metadata and network capability declaration.
-- `main.c` — minimal application entry point and placeholder screen.
-- `.gitignore` — ignores local build artifacts.
-
-## License
-
-No project license has been selected yet. Until a license is added, all rights are reserved by the copyright holder.
-
+The original Frame Tap U repository remains separate and is not modified by this project.
 
 ## WUP App Store catalogue
 
-The repository includes a GitHub Pages deployment workflow for the WUP Homebrew App Store catalogue. The catalogue source is in `catalog/` and follows the `repo.json`, `zips/`, and `packages/` layout expected by the WUP Homebrew Menu.
+Add this repository address in the GamePad App Store:
 
-After the first successful Pages deployment, add this repository address in the GamePad App Store:
-
-```
+```text
 https://youcannotadvance6378-debug.github.io/frame-tap-u-wup/
 ```
 
-**Current catalogue status:** empty. The application has not yet been successfully built into a `.wup` package, so there is no installable package in the catalogue yet. A package entry will be added only after a real build and ZIP archive are available.
+The catalogue package is generated by GitHub Actions from the current source. Refresh the catalogue to see the latest published version after the workflow completes.
+
+## License
+
+GPL-3.0-or-later.
