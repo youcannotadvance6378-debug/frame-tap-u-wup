@@ -1,0 +1,71 @@
+name: Build PC bridge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "puente/**"
+      - ".github/workflows/puente.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  X264_COMMIT: b35605ace3ddf7c1a5d67a2eb553f034aef41d55
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: puente-linux
+            lib: libwupstream.so
+            link: "-fPIC -Wl,-Bsymbolic -lpthread -ldl -lm"
+          - os: windows-2022
+            name: puente-windows
+            lib: wupstream.dll
+            link: "-static -lws2_32 -lwinmm -lpthread"
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.os == 'windows-2022' && 'msys2 {0}' || 'bash' }}
+    steps:
+      - name: Keep line endings
+        shell: bash
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ravensclawx/wup-homebrew
+          path: wup-homebrew
+      - uses: msys2/setup-msys2@v2
+        if: matrix.os == 'windows-2022'
+        with:
+          msystem: UCRT64
+          install: git make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nasm
+      - name: Install nasm
+        if: matrix.os != 'windows-2022'
+        run: sudo apt-get update && sudo apt-get install -y nasm
+      - name: Build x264 with the GamePad patch
+        run: |
+          git init -q x264
+          git -C x264 fetch -q --depth 1 https://code.videolan.org/videolan/x264.git $X264_COMMIT
+          git -C x264 checkout -q FETCH_HEAD
+          git -C x264 apply ../wup-homebrew/libwupstream/x264-drh-mode.patch
+          cd x264
+          ./configure --enable-static --enable-pic --disable-cli --disable-opencl --bit-depth=8
+          make -j4 libx264.a
+      - name: Build libwupstream
+        run: |
+          mkdir -p out
+          gcc -O2 -shared -Ix264 -Iwup-homebrew/libwupstream wup-homebrew/libwupstream/wupstream.c \
+              x264/libx264.a ${{ matrix.link }} -o out/${{ matrix.lib }}
+          cp puente/puente.py puente/LEEME.md out/
+          python3 --version >/dev/null 2>&1 && python3 -c "import ctypes, os; ctypes.CDLL(os.path.abspath('out/${{ matrix.lib }}')).wupstream_open" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: out
